@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>零の神 — Zero no Kami</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700;900&family=Bebas+Neue&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --red:    #E8192C;
+      --gold:   #C8973A;
+      --ink:    #0A0A0F;
+      --paper:  #0E0E18;
+      --ash:    #1A1A2A;
+      --fog:    #2A2A3E;
+      --white:  #F0EDE8;
+      --muted:  #7A7A9A;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--ink);
+      color: var(--white);
+      font-family: 'Outfit', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ─── CUSTOM CURSOR ─── */
+    .cursor {
+      position: fixed; top: 0; left: 0; z-index: 9999;
+      width: 12px; height: 12px;
+      background: var(--red);
+      border-radius: 50%;
+      pointer-events: none;
+      transition: transform .12s ease, opacity .2s;
+      mix-blend-mode: difference;
+    }
+    .cursor-ring {
+      position: fixed; top: 0; left: 0; z-index: 9998;
+      width: 36px; height: 36px;
+      border: 1px solid rgba(232,25,44,.5);
+      border-radius: 50%;
+      pointer-events: none;
+      transition: transform .25s ease, width .2s, height .2s;
+    }
+
+    /* ─── NOISE OVERLAY ─── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 1000;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      opacity: .45;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; width: 100%; z-index: 500;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.2rem 3rem;
+      background: linear-gradient(to bottom, rgba(10,10,15,.95), transparent);
+      backdrop-filter: blur(2px);
+    }
+    .logo {
+      display: flex; flex-direction: column; line-height: 1;
+      text-decoration: none;
+    }
+    .logo-jp {
+      font-family: 'Noto Serif JP', serif;
+      font-size: .65rem; font-weight: 300;
+      color: var(--gold); letter-spacing: .35em;
+    }
+    .logo-en {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.8rem; color: var(--white);
+      letter-spacing: .1em;
+    }
+    .logo-en span { color: var(--red); }
+
+    nav ul {
+      list-style: none;
+      display: flex; gap: 2.5rem;
+    }
+    nav ul a {
+      color: var(--muted); text-decoration: none;
+      font-size: .8rem; font-weight: 600; letter-spacing: .12em;
+      text-transform: uppercase;
+      transition: color .2s;
+    }
+    nav ul a:hover { color: var(--white); }
+
+    .nav-actions { display: flex; gap: 1rem; align-items: center; }
+    .btn-search {
+      background: none; border: none; color: var(--muted);
+      font-size: 1.1rem; cursor: none; transition: color .2s;
+    }
+    .btn-search:hover { color: var(--white); }
+    .btn-login {
+      background: transparent;
+      border: 1px solid var(--red);
+      color: var(--red); padding: .45rem 1.2rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: .78rem; font-weight: 600; letter-spacing: .1em;
+      text-transform: uppercase; cursor: none;
+      transition: background .2s, color .2s;
+    }
+    .btn-login:hover { background: var(--red); color: var(--white); }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative; height: 100vh;
+      display: flex; align-items: flex-end;
+      padding: 0 4rem 6rem;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 80% at 70% 40%, rgba(232,25,44,.18) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 60% at 30% 70%, rgba(200,151,58,.08) 0%, transparent 60%),
+        linear-gradient(160deg, #0A0A0F 0%, #12121F 50%, #1A0A0E 100%);
+    }
+    .hero-kanji {
+      position: absolute; right: 4rem; top: 50%; transform: translateY(-50%);
+      font-family: 'Noto Serif JP', serif;
+      font-size: clamp(8rem, 18vw, 20rem);
+      font-weight: 900; color: rgba(255,255,255,.03);
+      line-height: 1; writing-mode: vertical-rl;
+      user-select: none; animation: fadeSlideUp 1.4s ease forwards;
+      opacity: 0;
+    }
+    .hero-badge {
+      position: absolute; top: 8rem; left: 4rem;
+      font-size: .7rem; font-weight: 600; letter-spacing: .25em;
+      color: var(--gold); text-transform: uppercase;
+      display: flex; align-items: center; gap: .6rem;
+      animation: fadeSlideUp .8s .2s ease forwards; opacity: 0;
+    }
+    .hero-badge::before {
+      content: ''; display: block;
+      width: 2rem; height: 1px; background: var(--gold);
+    }
+    .hero-content {
+      position: relative; z-index: 2;
+      max-width: 650px;
+      animation: fadeSlideUp 1s .4s ease forwards; opacity: 0;
+    }
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(232,25,44,.15);
+      border: 1px solid rgba(232,25,44,.4);
+      color: var(--red); font-size: .72rem;
+      font-weight: 600; letter-spacing: .15em; text-transform: uppercase;
+      padding: .3rem .8rem; margin-bottom: 1.2rem;
+    }
+    .hero-tag::before {
+      content: '▶'; font-size: .55rem;
+    }
+    h1 {
+      font-family: 'Noto Serif JP', serif;
+      font-size: clamp(2.8rem, 5vw, 5rem);
+      font-weight: 700; line-height: 1.1;
+      margin-bottom: .8rem;
+    }
+    h1 em {
+      font-style: normal; color: var(--red);
+    }
+    .hero-sub {
+      color: var(--muted); font-size: 1rem; line-height: 1.65;
+      margin-bottom: 2rem; max-width: 480px;
+    }
+    .hero-ctas { display: flex; gap: 1rem; align-items: center; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: .7rem;
+      background: var(--red); color: var(--white);
+      padding: .85rem 2rem;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600; font-size: .9rem; letter-spacing: .05em;
+      border: none; cursor: none;
+      transition: transform .15s, box-shadow .2s;
+      box-shadow: 0 0 32px rgba(232,25,44,.35);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 48px rgba(232,25,44,.55);
+    }
+    .btn-primary .play-icon {
+      width: 0; height: 0;
+      border-style: solid;
+      border-width: 6px 0 6px 10px;
+      border-color: transparent transparent transparent #fff;
+    }
+    .btn-secondary {
+      color: var(--muted); font-size: .88rem; font-weight: 500;
+      background: none; border: none; cursor: none;
+      transition: color .2s; display: flex; align-items: center; gap: .5rem;
+    }
+    .btn-secondary:hover { color: var(--white); }
+    .btn-secondary::before { content: '+'; font-size: 1.1rem; }
+
+    .hero-meta {
+      position: absolute; bottom: 6rem; right: 4rem; z-index: 2;
+      display: flex; flex-direction: column; gap: .4rem; align-items: flex-end;
+      animation: fadeSlideUp 1s .6s ease forwards; opacity: 0;
+    }
+    .hero-meta-row {
+      display: flex; gap: .5rem; align-items: center;
+      font-size: .72rem; color: var(--muted);
+    }
+    .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--red); }
+    .rating {
+      background: var(--gold); color: var(--ink);
+      font-size: .68rem; font-weight: 700; padding: .15rem .45rem;
+    }
+
+    /* ─── SCROLL INDICATOR ─── */
+    .scroll-ind {
+      position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: .4rem;
+      font-size: .6rem; letter-spacing: .2em; color: var(--muted); text-transform: uppercase;
+      animation: fadeSlideUp 1s 1.2s ease forwards; opacity: 0;
+    }
+    .scroll-line {
+      width: 1px; height: 40px; background: linear-gradient(to bottom, var(--red), transparent);
+      animation: scrollPulse 1.8s infinite;
+    }
+
+    /* ─── SECTION COMMON ─── */
+    section { padding: 5rem 4rem; }
+
+    .section-header {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin-bottom: 2.5rem;
+    }
+    .section-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem; letter-spacing: .1em;
+      display: flex; align-items: center; gap: .8rem;
+    }
+    .section-title::before {
+      content: ''; display: block;
+      width: .3rem; height: 1.4rem; background: var(--red);
+    }
+    .section-jp {
+      font-family: 'Noto Serif JP', serif;
+      font-size: .75rem; font-weight: 300; color: var(--muted);
+      margin-left: .4rem;
+    }
+    .view-all {
+      font-size: .75rem; font-weight: 600; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--muted);
+      text-decoration: none; transition: color .2s;
+      display: flex; align-items: center; gap: .4rem;
+    }
+    .view-all::after { content: '→'; }
+    .view-all:hover { color: var(--red); }
+
+    /* ─── CARDS GRID ─── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1.2rem;
+    }
+    .card {
+      position: relative; border-radius: 2px; overflow: hidden;
+      cursor: none;
+      transition: transform .25s ease;
+    }
+    .card:hover { transform: scale(1.04) translateY(-4px); }
+    .card-thumb {
+      width: 100%; aspect-ratio: 2/3;
+      object-fit: cover;
+      display: block;
+      background: var(--ash);
+    }
+    .card-thumb-placeholder {
+      width: 100%; aspect-ratio: 2/3;
+      background: var(--ash);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Noto Serif JP', serif;
+      font-size: 2rem; font-weight: 900;
+      color: rgba(255,255,255,.06);
+      position: relative; overflow: hidden;
+    }
+    .card-thumb-placeholder::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(232,25,44,.12) 0%, transparent 60%);
+    }
+    .card-thumb-placeholder .kanji-bg {
+      font-size: 5rem; position: absolute;
+      color: rgba(255,255,255,.04);
+    }
+    .card-overlay {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 2.5rem 1rem 1rem;
+      background: linear-gradient(to top, rgba(10,10,15,.95) 0%, transparent 100%);
+      transform: translateY(40%); transition: transform .3s ease;
+    }
+    .card:hover .card-overlay { transform: translateY(0); }
+    .card-title {
+      font-size: .82rem; font-weight: 600; line-height: 1.3;
+      margin-bottom: .3rem;
+    }
+    .card-info {
+      display: flex; gap: .5rem; align-items: center;
+      font-size: .68rem; color: var(--muted);
+    }
+    .card-eps {
+      position: absolute; top: .6rem; right: .6rem;
+      background: rgba(10,10,15,.85);
+      font-size: .65rem; font-weight: 600; letter-spacing: .05em;
+      padding: .2rem .5rem; color: var(--muted);
+    }
+    .card-new {
+      position: absolute; top: .6rem; left: .6rem;
+      background: var(--red);
+      font-size: .6rem; font-weight: 700; letter-spacing: .12em;
+      text-transform: uppercase; padding: .18rem .5rem; color: var(--white);
+    }
+    .card-score {
+      position: absolute; top: .6rem; right: .6rem;
+      background: var(--gold); color: var(--ink);
+      font-size: .68rem; font-weight: 700; padding: .2rem .45rem;
+    }
+
+    /* ─── FEATURED ROW ─── */
+    .featured-row {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    .feat-card {
+      position: relative; border-radius: 2px; overflow: hidden;
+      aspect-ratio: 16/9; cursor: none;
+      transition: transform .2s;
+    }
+    .feat-card:hover { transform: scale(1.02); }
+    .feat-bg {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Noto Serif JP', serif;
+      font-weight: 900; color: rgba(255,255,255,.03);
+      font-size: 8rem;
+      position: relative;
+    }
+    .feat-bg.red-tint { background: linear-gradient(135deg, #1A0A0E 0%, #2A0A14 50%, #1A0A0E 100%); }
+    .feat-bg.blue-tint { background: linear-gradient(135deg, #0A0A1A 0%, #0A1425 50%, #0A0A1A 100%); }
+    .feat-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(10,10,15,.9) 0%, transparent 60%);
+      display: flex; flex-direction: column;
+      justify-content: flex-end; padding: 1.5rem;
+    }
+    .feat-episode {
+      font-size: .68rem; font-weight: 600; letter-spacing: .2em;
+      text-transform: uppercase; color: var(--red); margin-bottom: .4rem;
+    }
+    .feat-title {
+      font-family: 'Noto Serif JP', serif;
+      font-size: 1.3rem; font-weight: 700; margin-bottom: .5rem;
+    }
+    .feat-desc {
+      font-size: .78rem; color: var(--muted); line-height: 1.55;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .feat-play {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      width: 54px; height: 54px;
+      background: rgba(232,25,44,.85);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity .2s;
+    }
+    .feat-card:hover .feat-play { opacity: 1; }
+    .feat-play::after {
+      content: '';
+      width: 0; height: 0;
+      border-style: solid;
+      border-width: 9px 0 9px 15px;
+      border-color: transparent transparent transparent #fff;
+      margin-left: 3px;
+    }
+
+    /* ─── GENRES ─── */
+    .genres-row {
+      display: flex; gap: .8rem; flex-wrap: wrap;
+    }
+    .genre-chip {
+      padding: .5rem 1.2rem;
+      border: 1px solid var(--fog);
+      color: var(--muted);
+      font-size: .75rem; font-weight: 600; letter-spacing: .1em;
+      text-transform: uppercase;
+      cursor: none; transition: border-color .2s, color .2s, background .2s;
+    }
+    .genre-chip:hover, .genre-chip.active {
+      border-color: var(--red); color: var(--white); background: rgba(232,25,44,.12);
+    }
+
+    /* ─── CALENDAR ─── */
+    .calendar-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: .8rem;
+    }
+    .cal-day {
+      background: var(--ash); padding: 1rem .8rem;
+      border-top: 2px solid transparent;
+    }
+    .cal-day.today { border-top-color: var(--red); }
+    .cal-day-name {
+      font-size: .65rem; font-weight: 700; letter-spacing: .15em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: .8rem;
+    }
+    .cal-day.today .cal-day-name { color: var(--red); }
+    .cal-anime {
+      display: flex; flex-direction: column; gap: .6rem;
+    }
+    .cal-item {
+      font-size: .72rem; line-height: 1.3; color: var(--white);
+      border-left: 2px solid var(--fog);
+      padding-left: .5rem;
+    }
+    .cal-item.new-ep { border-left-color: var(--red); }
+    .cal-time {
+      font-size: .62rem; color: var(--muted); display: block; margin-top: .15rem;
+    }
+
+    /* ─── BANNER CTA ─── */
+    .banner-cta {
+      background: linear-gradient(100deg, #1A0508 0%, #0E0E18 60%);
+      border: 1px solid rgba(232,25,44,.2);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 3rem 4rem;
+      margin: 0 4rem;
+      position: relative; overflow: hidden;
+    }
+    .banner-cta::before {
+      content: '神';
+      position: absolute; right: 15rem; top: 50%; transform: translateY(-50%);
+      font-family: 'Noto Serif JP', serif;
+      font-size: 14rem; font-weight: 900; color: rgba(232,25,44,.05);
+      user-select: none; pointer-events: none;
+    }
+    .banner-text h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.5rem; letter-spacing: .08em; margin-bottom: .4rem;
+    }
+    .banner-text p { color: var(--muted); font-size: .9rem; }
+
+    .btn-large {
+      background: var(--red); color: var(--white);
+      padding: 1rem 2.5rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: .95rem; font-weight: 700; letter-spacing: .06em;
+      border: none; cursor: none;
+      transition: box-shadow .2s, transform .15s;
+      box-shadow: 0 0 40px rgba(232,25,44,.4);
+      white-space: nowrap;
+    }
+    .btn-large:hover {
+      box-shadow: 0 0 60px rgba(232,25,44,.6);
+      transform: translateY(-2px);
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      background: var(--paper); padding: 4rem 4rem 2rem;
+      border-top: 1px solid var(--ash);
+    }
+    .footer-top {
+      display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 3rem; margin-bottom: 3rem;
+    }
+    .footer-brand .logo-en { font-size: 1.5rem; }
+    .footer-brand p {
+      color: var(--muted); font-size: .82rem; line-height: 1.65;
+      margin-top: .8rem; max-width: 260px;
+    }
+    .footer-col h4 {
+      font-size: .7rem; font-weight: 700; letter-spacing: .2em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 1rem;
+    }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: .5rem; }
+    .footer-col ul a {
+      color: var(--white); text-decoration: none; font-size: .82rem;
+      transition: color .2s;
+    }
+    .footer-col ul a:hover { color: var(--red); }
+    .footer-bottom {
+      border-top: 1px solid var(--ash); padding-top: 1.5rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .footer-bottom p { font-size: .72rem; color: var(--muted); }
+    .footer-langs { display: flex; gap: .8rem; }
+    .footer-langs a {
+      font-size: .7rem; color: var(--muted); text-decoration: none;
+      transition: color .2s;
+    }
+    .footer-langs a:hover { color: var(--white); }
+    .footer-langs a.active { color: var(--red); }
+
+    /* ─── ANIMATIONS ─── */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 1; transform: scaleY(1); }
+      50% { opacity: .4; transform: scaleY(.5); transform-origin: top; }
+    }
+
+    /* ─── SCROLLBAR ─── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--ink); }
+    ::-webkit-scrollbar-thumb { background: var(--red); border-radius: 2px; }
+
+    /* ─── DIVIDER ─── */
+    .divider {
+      width: 100%; height: 1px;
+      background: linear-gradient(to right, transparent, var(--ash) 30%, var(--ash) 70%, transparent);
+      margin: 0 4rem; width: calc(100% - 8rem);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- ─── NAV ─── -->
+<nav>
+  <a href="#" class="logo">
+    <span class="logo-jp">零の神</span>
+    <span class="logo-en">ZERO<span>NO</span>KAMI</span>
+  </a>
+  <ul>
+    <li><a href="#">Inicio</a></li>
+    <li><a href="#">Anime</a></li>
+    <li><a href="#">Manga</a></li>
+    <li><a href="#">Temporada</a></li>
+    <li><a href="#">Comunidad</a></li>
+  </ul>
+  <div class="nav-actions">
+    <button class="btn-search">⌕</button>
+    <button class="btn-login">Iniciar Sesión</button>
+  </div>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-kanji">零神</div>
+  <div class="hero-badge">Destacado de la semana</div>
+
+  <div class="hero-content">
+    <div class="hero-tag">En emisión · Episodio 24</div>
+    <h1>Kage no<br><em>Shinigami</em></h1>
+    <p class="hero-sub">En un mundo donde los dioses han abandonado a los humanos, un joven marcado por la muerte descubre que el equilibrio entre los reinos depende de su elección.</p>
+    <div class="hero-ctas">
+      <button class="btn-primary">
+        <span class="play-icon"></span>
+        Ver Ahora
+      </button>
+      <button class="btn-secondary">Mi Lista</button>
+    </div>
+  </div>
+
+  <div class="hero-meta">
+    <div class="hero-meta-row">
+      <span class="rating">9.2</span>
+      <span>MyAnimeList</span>
+    </div>
+    <div class="hero-meta-row">
+      <span class="dot"></span>
+      <span>Acción</span>
+      <span class="dot"></span>
+      <span>Sobrenatural</span>
+      <span class="dot"></span>
+      <span>2026</span>
+    </div>
+    <div class="hero-meta-row">24 eps · Sub & Dub</div>
+  </div>
+
+  <div class="scroll-ind">
+    <div class="scroll-line"></div>
+    <span>Explorar</span>
+  </div>
+</section>
+
+<!-- ─── RECIÉN AÑADIDOS ─── -->
+<section>
+  <div class="section-header">
+    <div class="section-title">
+      Recién Añadidos
+      <span class="section-jp">新着</span>
+    </div>
+    <a href="#" class="view-all">Ver todo</a>
+  </div>
+  <div class="cards-grid">
+    <!-- Card 1 -->
+    <div class="card">
+      <div class="card-thumb-placeholder">
+        <span class="kanji-bg">炎</span>
+      </div>
+      <span class="card-new">Nuevo</span>
+      <div class="card-overlay">
+        <div class="card-title">Honō no Kishi</div>
+        <div class="card-info"><span>12 eps</span><span>•</span><span>Acción</span></div>
+      </div>
+    </div>
+    <!-- Card 2 -->
+    <div class="card">
+      <div class="card-thumb-placeholder" style="background: linear-gradient(135deg,#0a1020,#152040)">
+        <span class="kanji-bg">海</span>
+      </div>
+      <span class="card-new">Nuevo</span>
+      <div class="card-overlay">
+        <div class="card-title">Umi no Majin</div>
+        <div class="card-info"><span>24 eps</span><span>•</span><span>Aventura</span></div>
+      </div>
+    </div>
+    <!-- Card 3 -->
+    <div class="card">
+      <div class="card-thumb-placeholder" style="background: linear-gradient(135deg,#150820,#1a0a30)">
+        <span class="kanji-bg">夢</span>
+      </div>
+      <div class="card-score">8.7</div>
+      <div class="card-overlay">
+        <div class="card-title">Yume no Tobira</div>
+        <div class="card-info"><span>13 eps</span><span>•</span><span>Isekai</span></div>
+      </div>
+    </div>
+    <!-- Card 4 -->
+    <div class="card">
+      <div class="card-thumb-placeholder" style="background: linear-gradient(135deg,#150a0a,#250a0a)">
+        <span class="kanji-bg">血</span>
+      </div>
+      <div class="card-overlay">
+        <div class="card-title">Chi to Tsurugi</div>
+        <div class="card-info"><span>26 eps</span><span>•</span><span>Seinen</span></div>
+      </div>
+    </div>
+    <!-- Card 5 -->
+    <div class="card">
+      <div class="card-thumb-placeholder" style="background: linear-gradient(135deg,#0a1508,#0a2010)">
+        <span class="kanji-bg">森</span>
+      </div>
+      <span class="card-new">Nuevo</span>
+      <div class="card-overlay">
+        <div class="card-title">Mori no Kemono</div>
+        <div class="card-info"><span>12 eps</span><span>•</span><span>Fantasy</span></div>
+      </div>
+    </div>
+    <!-- Card 6 -->
+    <div class="card">
+      <div class="card-thumb-placeholder" style="background: linear-gradient(135deg,#0f0a18,#180a25)">
+        <span class="kanji-bg">星</span>
+      </div>
+      <div class="card-score">9.1</div>
+      <div class="card-overlay">
+        <div class="card-title">Hoshi no Keiji</div>
+        <div class="card-info"><span>24 eps</span><span>•</span><span>Sci-Fi</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ─── CONTINUAR VIENDO ─── -->
+<section>
+  <div class="section-header">
+    <div class="section-title">
+      Continuar Viendo
+      <span class="section-jp">視聴中</span>
+    </div>
+    <a href="#" class="view-all">Mi lista</a>
+  </div>
+  <div class="featured-row">
+    <div class="feat-card">
+      <div class="feat-bg red-tint">炎</div>
+      <div class="feat-overlay">
+        <div class="feat-episode">Episodio 8 — T2</div>
+        <div class="feat-title">Kage no Shinigami</div>
+        <div class="feat-desc">La batalla en el reino de los muertos llega a su punto más álgido mientras nuestro héroe enfrenta su reflejo oscuro.</div>
+      </div>
+      <div class="feat-play"></div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-bg blue-tint">海</div>
+      <div class="feat-overlay">
+        <div class="feat-episode">Episodio 3 — T1</div>
+        <div class="feat-title">Umi no Majin</div>
+        <div class="feat-desc">La tripulación descubre las ruinas de la ciudad submarina y encuentra algo que no debería existir.</div>
+      </div>
+      <div class="feat-play"></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ─── GÉNEROS ─── -->
+<section>
+  <div class="section-header">
+    <div class="section-title">Explorar por Género <span class="section-jp">ジャンル</span></div>
+  </div>
+  <div class="genres-row">
+    <div class="genre-chip active">Todos</div>
+    <div class="genre-chip">Acción</div>
+    <div class="genre-chip">Aventura</div>
+    <div class="genre-chip">Fantasy</div>
+    <div class="genre-chip">Isekai</div>
+    <div class="genre-chip">Seinen</div>
+    <div class="genre-chip">Mecha</div>
+    <div class="genre-chip">Psicológico</div>
+    <div class="genre-chip">Terror</div>
+    <div class="genre-chip">Romance</div>
+    <div class="genre-chip">Comedia</div>
+    <div class="genre-chip">Sci-Fi</div>
+    <div class="genre-chip">Deportes</div>
+    <div class="genre-chip">Slice of Life</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ─── CALENDARIO ─── -->
+<section>
+  <div class="section-header">
+    <div class="section-title">
+      Calendario Semanal
+      <span class="section-jp">放送スケジュール</span>
+    </div>
+  </div>
+  <div class="calendar-grid">
+    <div class="cal-day">
+      <div class="cal-day-name">Lun</div>
+      <div class="cal-anime">
+        <div class="cal-item new-ep">Honō no Kishi <span class="cal-time">17:00</span></div>
+        <div class="cal-item">Mori no Kemono <span class="cal-time">21:30</span></div>
+      </div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-day-name">Mar</div>
+      <div class="cal-anime">
+        <div class="cal-item">Hoshi no Keiji <span class="cal-time">19:00</span></div>
+      </div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-day-name">Mié</div>
+      <div class="cal-anime">
+        <div class="cal-item new-ep">Umi no Majin <span class="cal-time">18:00</span></div>
+        <div class="cal-item">Chi to Tsurugi <span class="cal-time">22:00</span></div>
+      </div>
+    </div>
+    <div class="cal-day today">
+      <div class="cal-day-name">Jue ✦</div>
+      <div class="cal-anime">
+        <div class="cal-item new-ep">Kage no Shinigami <span class="cal-time">20:00</span></div>
+        <div class="cal-item new-ep">Yume no Tobira <span class="cal-time">23:00</span></div>
+      </div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-day-name">Vie</div>
+      <div class="cal-anime">
+        <div class="cal-item">Honō no Kishi <span class="cal-time">17:00</span></div>
+      </div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-day-name">Sáb</div>
+      <div class="cal-anime">
+        <div class="cal-item">Hoshi no Keiji <span class="cal-time">15:00</span></div>
+        <div class="cal-item">Umi no Majin <span class="cal-time">19:00</span></div>
+        <div class="cal-item">Mori no Kemono <span class="cal-time">21:00</span></div>
+      </div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-day-name">Dom</div>
+      <div class="cal-anime">
+        <div class="cal-item">Chi to Tsurugi <span class="cal-time">20:00</span></div>
+        <div class="cal-item new-ep">Kage no Shinigami <span class="cal-time">22:00</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── BANNER CTA ─── -->
+<div class="banner-cta">
+  <div class="banner-text">
+    <h2>Sin límites. Sin esperas.<br>Sin interrupciones.</h2>
+    <p>Accede a todo el catálogo en HD y 4K, doblaje y subtítulos, sin anuncios.</p>
+  </div>
+  <button class="btn-large">Comenzar Gratis →</button>
+</div>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <a href="#" class="logo">
+        <span class="logo-jp">零の神</span>
+        <span class="logo-en">ZERO<span>NO</span>KAMI</span>
+      </a>
+      <p>El templo digital del anime. Sumérgete en mundos donde los dioses callan y los héroes nacen de la oscuridad.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Catálogo</h4>
+      <ul>
+        <li><a href="#">Temporada Actual</a></li>
+        <li><a href="#">Clásicos</a></li>
+        <li><a href="#">Películas</a></li>
+        <li><a href="#">OVAs</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Cuenta</h4>
+      <ul>
+        <li><a href="#">Mi Perfil</a></li>
+        <li><a href="#">Mi Lista</a></li>
+        <li><a href="#">Historial</a></li>
+        <li><a href="#">Suscripción</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Soporte</h4>
+      <ul>
+        <li><a href="#">Centro de Ayuda</a></li>
+        <li><a href="#">Contacto</a></li>
+        <li><a href="#">DMCA</a></li>
+        <li><a href="#">Privacidad</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 Zero no Kami · 零の神 · Todos los derechos reservados</p>
+    <div class="footer-langs">
+      <a href="#" class="active">ES</a>
+      <a href="#">EN</a>
+      <a href="#">JP</a>
+      <a href="#">PT</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.transform = `translate(${mx - 6}px, ${my - 6}px)`;
+  });
+
+  (function animRing() {
+    rx += (mx - rx) * .12;
+    ry += (my - ry) * .12;
+    ring.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+    requestAnimationFrame(animRing);
+  })();
+
+  document.querySelectorAll('button, a, .card, .feat-card, .genre-chip').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.transform += ' scale(1.6)';
+      ring.style.width = '54px'; ring.style.height = '54px';
+    });
+    el.addEventListener('mouseleave', () => {
+      ring.style.width = '36px'; ring.style.height = '36px';
+    });
+  });
+
+  // Genre chips
+  document.querySelectorAll('.genre-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.genre-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+
+  // Intersection Observer for scroll animations
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.animation = 'fadeSlideUp .7s ease forwards';
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: .12 });
+
+  document.querySelectorAll('.card, .feat-card, .cal-day, .genre-chip').forEach(el => {
+    el.style.opacity = '0';
+    obs.observe(el);
+  });
+</script>
+</body>
+</html>
